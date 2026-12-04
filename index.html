@@ -55,6 +55,32 @@ input.line{font:inherit;font-size:26px;background:transparent;border:none;border
 .big{font-size:24px;text-align:center;margin:2px 0}
 .stats{color:#555;font-size:18px;text-align:center;margin-bottom:8px}
 .cell{cursor:pointer}
+/* version + new-version banner */
+.appver{text-align:center;color:#666;font-size:16px;margin:14px 0 0}
+.appver .btn.link{display:inline;width:auto;padding:0;margin:0;font-size:16px}
+.updbar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-1deg);z-index:50;display:flex;flex-direction:column;align-items:center;gap:0;width:min(90vw,380px);padding:10px 16px;
+  font:inherit;color:#222;background:#fff3a0;border:2.5px solid #2f2f2f;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;box-shadow:3px 6px 14px rgba(0,0,0,.25);cursor:pointer;animation:updin .35s ease-out}
+.updbar[hidden]{display:none}
+.updbar b{font-family:"Cabin Sketch",cursive;font-size:24px;font-weight:700;color:#d9372b}
+.updbar span{font-size:17px;color:#444}
+@keyframes updin{from{transform:translate(-50%,30px);opacity:0}to{transform:translate(-50%,0) rotate(-1deg);opacity:1}}
+/* ---- landscape: turn the phone sideways for a bigger pitch ---- */
+@media (orientation:landscape) and (max-height:700px){
+  .app{max-width:1100px;padding:8px 14px 10px 44px}
+  #game:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,34%);grid-template-rows:auto 1fr;column-gap:18px;height:calc(100vh - 18px);height:calc(100dvh - 18px)}
+  #scene{grid-column:1;grid-row:1 / span 2;align-self:center;width:100%;max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px)}
+  .gtop{grid-column:2;grid-row:1}
+  .gbot{grid-column:2;grid-row:2;overflow-y:auto;min-height:0}
+  .prompt{font-size:21px;min-height:28px;margin:2px 0}
+  .status{font-size:17px;min-height:22px;margin:4px 0}
+  #game .btn{font-size:21px;padding:7px 12px;margin:5px 0}
+  #game .sticky{margin:10px 2px;padding:10px 12px}
+  .win{font-size:28px}.big{font-size:20px}.stats{font-size:16px}
+  #home:not(.hidden){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-items:start}
+  #title{grid-column:1;grid-row:1 / span 7;position:sticky;top:8px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}
+  #home > :not(#title){grid-column:2}
+  #home .rules{margin-top:12px}
+}
 .pro{display:block;margin:10px 0 0;font-size:21px}
 .pro input{width:22px;height:22px;vertical-align:-3px;accent-color:#3fae36}
 </style>
@@ -75,7 +101,7 @@ input.line{font:inherit;font-size:26px;background:transparent;border:none;border
     </div>
     <p class="note" id="roomNote">Checking two-phone connection…</p>
     <label class="pro"><input type="checkbox" id="proIn"> <b>Pro rules</b> <span class="note">— corners can miss, fingertip saves (host decides)</span></label>
-    <div class="sticky">
+    <div class="sticky rules">
       <b>House rules</b><br>
       Shooter picks a box 1–9.<br>
       Keeper dives to a side box (1, 4, 7, 3, 6, 9) or stays in the middle.<br>
@@ -83,6 +109,7 @@ input.line{font:inherit;font-size:26px;background:transparent;border:none;border
       5 kicks each, then sudden death.<br>
       <b>Pro rules</b>: top corners (1, 3) miss 1 in 4, bottom corners (7, 9) miss 1 in 10. A side dive has a 50% chance to tip away a shot in the box just above or below it.
     </div>
+    <p class="appver"><span id="appVer"></span> · <button class="btn link" id="btnUpd" type="button">Check for update</button></p>
   </section>
 
   <section id="join" class="hidden">
@@ -105,10 +132,13 @@ input.line{font:inherit;font-size:26px;background:transparent;border:none;border
   </section>
 
   <section id="game" class="hidden">
+    <div class="gtop">
     <svg id="score" viewBox="0 0 400 104"></svg>
     <div style="text-align:right;margin:-4px 0 -6px"><button class="btn link" id="btnCrowd" style="width:auto;font-size:17px;padding:2px 8px"></button><button class="btn link" id="btnSound" style="width:auto;font-size:17px;padding:2px 4px"></button></div>
     <div class="prompt" id="prompt"></div>
+    </div>
     <svg id="scene" viewBox="0 0 400 300" aria-label="Paper pitch"></svg>
+    <div class="gbot">
     <div class="status" id="status"></div>
     <button class="btn go tilt" id="btnLock" disabled>Lock in</button>
     <button class="btn go tilt hidden" id="btnNext">Next kick</button>
@@ -119,9 +149,11 @@ input.line{font:inherit;font-size:26px;background:transparent;border:none;border
       <div class="row"><button class="btn go" id="btnRematch">Rematch</button><button class="btn" id="btnHome">Home</button></div>
     </div>
     <button class="btn link" id="btnQuit">Leave match</button>
+    </div>
   </section>
 
 </div>
+<button class="updbar" id="updbar" type="button" hidden></button>
 
 <script>
 "use strict";
@@ -784,7 +816,7 @@ function maybeAnimate(){ if(S.animating||S.awaitingNext||S.over) return; if(S.sh
 
 /* ---------- flow ---------- */
 let screen="home";
-function show(s){ screen=s; for(const id of ["home","join","lobby","game"]) $("#"+id).classList.toggle("hidden",id!==s); window.scrollTo(0,0); }
+function show(s){ screen=s; for(const id of ["home","join","lobby","game"]) $("#"+id).classList.toggle("hidden",id!==s); window.scrollTo(0,0); if(typeof updShow==="function") updShow(); }
 function getName(){ const n=clean($("#nameIn").value.trim())||"Player"; try{ localStorage.setItem("pp-name",n); }catch(e){} return n; }
 function resetMatch(){ Object.assign(S,{myPicks:[],oppPicks:[],myLocked:0,oppLocked:0,pending:null,shown:0,animating:false,awaitingNext:false,over:null,choice:null,lastResult:""}); $("#endPanel").classList.add("hidden"); }
 async function startIntro(){
@@ -880,6 +912,38 @@ function renderScore(){
   });
   grain(sv,400,104);
 }
+
+/* ---------- new version banner ----------
+   Like the darts and Knowle Jackals apps: when the app opens, comes back to the front and every few minutes,
+   it reads the small version.json published next to it. If a newer version is live, a banner offers it.
+   The banner only shows on the home screen, so it never interrupts a match. */
+const APP_VERSION="1.1", APP_DATE="4 Dec 2026";
+const verNum=v=>String(v||"").split(".").map(n=>parseInt(n)||0);
+const verNewer=(a,b)=>{ const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
+let updVer=null, updLast=0;
+function updShow(){ const b=$("#updbar"); if(!updVer){ b.hidden=true; return; }
+  b.innerHTML=`<b>New version ${clean(updVer)} available</b><span>Tap to update</span>`; b.hidden=screen!=="home"; }
+async function checkUpdate(force){
+  if(!/^https?:/.test(location.protocol)||updVer) return;
+  if(!force && Date.now()-updLast<60000) return; updLast=Date.now();
+  try{ const r=await fetch(location.pathname.replace(/[^\/]*$/,"")+"version.json?c="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
+    const j=await r.json(); if(j && j.version && verNewer(j.version,APP_VERSION)){ updVer=String(j.version); updShow(); } }catch(e){}
+}
+$("#updbar").onclick=()=>{ $("#updbar").innerHTML="<b>Updating…</b>"; location.replace(location.pathname+"?v="+encodeURIComponent(updVer||Date.now())); };
+$("#appVer").textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
+$("#btnUpd").onclick=async()=>{
+  const b=$("#btnUpd");
+  if(!/^https?:/.test(location.protocol)){ b.textContent="Updates are checked online"; return; }
+  if(updVer){ $("#updbar").click(); return; }
+  b.textContent="Checking…"; await checkUpdate(true);
+  b.textContent = updVer ? `Version ${updVer} is ready: tap the banner` : "You have the latest version";
+  setTimeout(()=>{ b.textContent="Check for update"; },4000);
+};
+setTimeout(checkUpdate,6000); setInterval(checkUpdate,5*60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkUpdate(); });
+addEventListener("online",()=>checkUpdate());
+// Offline support (installed home-screen app opens with no signal; vs computer works offline)
+if("serviceWorker" in navigator && location.protocol==="https:") addEventListener("load",()=>{ try{ navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){} });
 
 /* ---------- wiring ---------- */
 $("#btnCpu").onclick=()=>{ SFX.unlock(); S.pro=$("#proIn").checked; S.mode="cpu"; S.myName=getName(); S.oppName="Computer"; S.code="CPU"; S.host=true; S.m=Math.floor(Math.random()*2); resetMatch(); highlight(); show("game"); startIntro(); };

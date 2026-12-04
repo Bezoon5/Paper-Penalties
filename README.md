@@ -30,6 +30,14 @@ The goal is split into 9 boxes. The shooter secretly picks a box, the keeper sec
 
 Tip: in Safari tap **Share → Add to Home Screen** (or **Install app** in Chrome on Android). The game then gets its own icon and opens full screen.
 
+**Landscape:** turn the phone sideways during a match for a bigger pitch, with the scoreboard and buttons beside it. Turn it back for the tall layout.
+
+## Updates
+
+When a new version goes live, a **New version available · Tap to update** banner appears on the home screen (never during a match). The version number and **Check for update** are at the bottom of the home screen. Once installed, the game also opens with no signal (playing the computer works offline).
+
+Every version can still be opened at its own link: see [CHANGELOG.md](CHANGELOG.md).
+
 ## Rules
 
 ### House rules (default)
